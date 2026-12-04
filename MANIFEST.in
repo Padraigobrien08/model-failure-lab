@@ -4,8 +4,6 @@
 recursive-include examples/regression_demo *
 include CHANGELOG.md
 include CONTRIBUTING.md
-include CODE_OF_CONDUCT.md
-include SECURITY.md
 include .env.example
 recursive-include docs *.md
 global-exclude .DS_Store

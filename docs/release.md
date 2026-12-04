@@ -195,5 +195,5 @@ make publish
 - `make check` and `npm --prefix frontend run build` are green.
 - Version bumped in `pyproject.toml` + `src/model_failure_lab/__init__.py`, with a matching
   `CHANGELOG.md` entry.
-- Community-health files (`SECURITY.md`, `CODE_OF_CONDUCT.md`) point at real, monitored contacts —
+- Security reports go through GitHub's private vulnerability reporting, which is enabled and monitored —
   no `*@example.com` placeholders.
