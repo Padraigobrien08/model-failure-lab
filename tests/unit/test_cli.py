@@ -55,24 +55,14 @@ def test_pyproject_core_dependencies_match_the_shipped_engine_loop() -> None:
     assert dependencies == ["PyYAML"]
 
 
-def test_pyproject_optional_dependencies_expose_explicit_provider_and_legacy_groups() -> None:
+def test_pyproject_optional_dependencies_expose_explicit_provider_groups() -> None:
     payload = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     optional_dependencies = payload["project"]["optional-dependencies"]
 
-    assert set(optional_dependencies) == {"anthropic", "dev", "legacy", "openai", "ui"}
+    assert set(optional_dependencies) == {"anthropic", "dev", "openai"}
     assert optional_dependencies["anthropic"] == ["anthropic"]
     assert optional_dependencies["openai"] == ["openai>=1.0.0"]
-    assert optional_dependencies["ui"] == ["streamlit"]
     assert optional_dependencies["dev"] == ["pytest", "ruff"]
-    assert optional_dependencies["legacy"] == [
-        "matplotlib",
-        "pandas",
-        "pyarrow",
-        "scikit-learn",
-        "torch",
-        "transformers",
-        "wilds",
-    ]
 
 
 def test_readme_install_surface_maps_base_install_and_optional_extras() -> None:
@@ -81,12 +71,11 @@ def test_readme_install_surface_maps_base_install_and_optional_extras() -> None:
     assert "python3 -m pip install ." in readme
     assert "python3 -m pip install '.[anthropic]'" in readme
     assert "python3 -m pip install '.[openai]'" in readme
-    assert "python3 -m pip install '.[legacy]'" in readme
-    assert "python3 -m pip install '.[ui]'" in readme
     assert "model-failure-lab[anthropic]" in readme
     assert "model-failure-lab[openai]" in readme
-    assert "model-failure-lab[legacy]" in readme
-    assert "model-failure-lab[ui]" in readme
+    # The legacy and ui extras were removed; the README must not advertise them.
+    assert "[legacy]" not in readme
+    assert "[ui]" not in readme
 
 
 def test_python_module_entrypoint_prints_new_help_surface_without_args() -> None:

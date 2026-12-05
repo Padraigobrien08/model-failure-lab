@@ -50,8 +50,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 #: Anything a person could copy: source that prints, scripts they run, docs they read.
 SCANNED_SUFFIXES = (".ts", ".tsx", ".py", ".sh", ".md")
 #: Excluded, with reasons. Tests assert on broken commands on purpose; the CHANGELOG is a
-#: record of what commands used to be; `docs/legacy.md` documents the unsupported surface.
-EXCLUDED_PREFIXES = ("tests/", "CHANGELOG.md", "docs/legacy.md", "frontend/node_modules/")
+#: record of what commands used to be.
+EXCLUDED_PREFIXES = ("tests/", "CHANGELOG.md", "frontend/node_modules/")
 
 #: One argv token: a word/flag/path, a `<placeholder>`, a JSX or f-string interpolation, or
 #: a quoted value (`--reason "tracked in JIRA-123"` is two tokens, not one and a half).

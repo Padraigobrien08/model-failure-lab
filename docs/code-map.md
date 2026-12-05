@@ -60,7 +60,7 @@ A quick guide for contributors to find the right files fast.
 
 ## Operational files
 
-- CI workflow: `.github/workflows/production.yml` (the supported path; `ci.yml` is the legacy/full suite)
+- CI workflow: `.github/workflows/production.yml`
 - Packaging metadata: `pyproject.toml`
 - Shortcut commands: `Makefile`
 

@@ -13,6 +13,11 @@ always true. Shipping a module and importing it are different questions.
 This walks the package set setuptools will actually build and reads the source of every
 module in it, so a new legacy-coupled module -- or a legacy package added without an
 exclude entry -- fails here rather than in a user's virtualenv.
+
+The legacy packages have since been removed from the tree entirely (archived at the
+`archive/legacy-ml-stack` tag), so there is no exclude list left. These tests now guard
+the other direction: nothing that ships may bring the heavy ML stack or the legacy
+artifact layout back.
 """
 
 from __future__ import annotations
@@ -25,15 +30,15 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = PROJECT_ROOT / "src"
 
-#: Third-party roots that belong to the optional `[legacy]` extra, never to the wheel.
+#: Heavy ML roots (the old `[legacy]` extra). None may appear in anything that ships.
 HEAVY_IMPORT = re.compile(
     r"^\s*(?:from|import)\s+"
     r"(torch|torchvision|pandas|numpy|sklearn|matplotlib|transformers|wilds|pyarrow|streamlit)\b",
     re.MULTILINE,
 )
 
-#: The legacy artifact layout (`MODEL_FAILURE_LAB_ARTIFACT_ROOT`), which production code
-#: must never touch -- it uses `storage/layout.py`.
+#: The removed legacy artifact layout (`utils/paths.py`, `tracking/`). Production code uses
+#: `storage/layout.py`; neither package may come back.
 LEGACY_LAYOUT_IMPORT = re.compile(r"model_failure_lab\.(utils|tracking)\b")
 
 
@@ -107,16 +112,16 @@ def test_no_shipped_module_imports_the_legacy_ml_stack() -> None:
         if HEAVY_IMPORT.search(path.read_text(encoding="utf-8"))
     ]
     assert not offenders, (
-        f"these modules ship in the wheel but import the optional [legacy] extra: "
+        f"these modules ship in the wheel but import a heavy ML package: "
         f"{offenders}. They raise ImportError for anyone who `pip install`ed the package. "
-        "Move them under a package the exclude list covers."
+        "The package ships PyYAML + the standard library only."
     )
 
 
 def test_no_shipped_module_reads_the_legacy_artifact_layout() -> None:
-    # Two different layouts exist (CLAUDE.md, docs/legacy.md): production resolves paths
-    # through `storage/layout.py`, the legacy stack through `utils/paths.py`. A shipped
-    # module reaching for the latter would read from a root the production CLI never writes.
+    # Two layouts used to exist: production resolves paths through `storage/layout.py`; the
+    # removed legacy stack used `utils/paths.py`. A module reaching for the latter would read
+    # from a root the production CLI never writes.
     offenders = [
         str(path.relative_to(SRC_ROOT))
         for path in _shipped_modules()
@@ -125,25 +130,3 @@ def test_no_shipped_module_reads_the_legacy_artifact_layout() -> None:
     assert not offenders, (
         f"these modules ship in the wheel but import the legacy artifact layout: {offenders}"
     )
-
-
-def test_the_legacy_reporting_surface_is_still_reachable_from_a_checkout() -> None:
-    # Excluding it from the wheel must not delete it: docs/legacy.md offers it for
-    # reference, and `make test-legacy` runs against it.
-    legacy = SRC_ROOT / "model_failure_lab" / "reporting" / "legacy"
-    assert (legacy / "__init__.py").is_file()
-    assert {path.stem for path in legacy.glob("*.py")} == {
-        "__init__",
-        "bundle",
-        "calibration",
-        "closeout",
-        "discovery",
-        "figures",
-        "mitigation",
-        "perturbation",
-        "robustness",
-        "selection",
-        "stability",
-        "summary",
-        "tables",
-    }

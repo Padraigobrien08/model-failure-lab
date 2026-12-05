@@ -130,12 +130,11 @@ Outputs a concise reliability diff and top signal drivers, suitable for a PR com
 `.github/workflows/production.yml` — the workflow the README badge points at:
 
 - `ruff check .` and `pytest -q` on Python 3.11 and 3.12
-- a consumer-install job: build the wheel and the sdist, assert the wheel ships no legacy
-  module and the sdist carries the walkthrough the README points at, install the wheel into a
+- a consumer-install job: build the wheel and the sdist, assert the wheel ships no heavy ML
+  import and the sdist carries the walkthrough the README points at, install the wheel into a
   clean environment, and run the README quickstart plus `examples/regression_demo/run.sh`
 - the composite action, dogfooded against the bundled regression demo — including an
   assertion that the gate actually *fails the job*, not merely that it detects the regression
 - the frontend: typecheck, vitest (with the engine installed, so the bridge tests run rather
   than skip), and the production build
 
-`ci.yml` is the legacy/full benchmark suite and is not part of the supported path.

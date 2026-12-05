@@ -37,8 +37,6 @@ make install-dev        # python3 -m pip install -e '.[dev]'   (adds pytest + ru
 ```bash
 python3 -m pip install '.[anthropic]'   # Anthropic adapter
 python3 -m pip install '.[openai]'      # OpenAI adapter
-python3 -m pip install '.[legacy]'      # torch/transformers/pandas/sklearn/pyarrow/wilds
-python3 -m pip install '.[ui]'          # Streamlit legacy UI
 ```
 
 ### Frontend (React UI)
@@ -51,14 +49,12 @@ npm --prefix frontend install           #
 
 | Variable | Used by | Default | Purpose |
 |---|---|---|---|
-| `MODEL_FAILURE_LAB_ARTIFACT_ROOT` | `src/.../utils/paths.py` (legacy + test fixtures) | `<repo>/artifacts` | Legacy artifact root |
-| `MODEL_FAILURE_LAB_CONFIG_ROOT` | `src/.../utils/paths.py` | `<repo>/configs` | Legacy config root |
 | `FAILURE_LAB_ARTIFACT_ROOT` | React UI, `scripts/run_react_ui.py` | — | Workspace the operator console reads |
 | `TWINE_USERNAME` / `TWINE_PASSWORD` | `make publish` | — | PyPI upload (`__token__` + token) |
 | API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) | SDKs inside adapters | — | Live model calls (read by the SDKs, not custom code) |
 
-> Note the production CLI does **not** use `MODEL_FAILURE_LAB_ARTIFACT_ROOT`. It writes relative to the
-> current working directory unless `--root` is passed (`storage/layout.py`).
+> The CLI writes relative to the current working directory unless `--root` is passed
+> (`storage/layout.py`).
 
 ## Build process
 
@@ -111,28 +107,9 @@ npm --prefix frontend run dev        # or: python3 scripts/run_react_ui.py
 
 ```bash
 make lint               # python3 -m ruff check src tests
-make test               # production suite (legacy auto-skipped without [legacy])
+make test               # full suite
 make test-fast          # smoke + governance subset
-make test-legacy        # legacy ML tests (needs '.[legacy]' installed)
 ```
-
-### Verified test results (`oss-hardening` branch)
-
-| Command | Result |
-|---|---|
-| `ruff check src tests` | **✓ All checks passed** (ruff 0.13.3) |
-| `pytest -q` (production) | **✓ 249 passed, 1 skipped** |
-| `make test-fast` | **✓ 9 passed** |
-
-On the `oss-hardening` branch, `tests/conftest.py` probes whether the optional `[legacy]` ML stack
-(`numpy`/`pandas`/`torch`/`scikit-learn`) is *cleanly importable*. When it is absent **or**
-present-but-broken (e.g. the `numpy.dtype size changed` ABI mismatch from numpy 2.x against a pandas
-built for numpy 1.x), the legacy-only test modules are ignored at collection and `@pytest.mark.legacy`
-tests are skipped — so `pytest -q` is green on a production-only install. In CI, where
-`.[dev,legacy]` is installed with compatible versions, the legacy tests run as well.
-
-> Baseline note: before this branch, `pytest -q` produced **252 passed, 1 failed, 23 collection
-> errors**, all caused by the numpy/pandas ABI mismatch. This is a known limitation of the legacy stack (see `docs/legacy.md`).
 
 Run a single test:
 
@@ -145,8 +122,6 @@ python3 -m pytest tests/unit/test_cli_governance.py -q
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `ValueError: numpy.dtype size changed` when running legacy tests | numpy 2.x installed against pandas built for numpy 1.x | The production `pytest -q` auto-skips legacy tests in this case (see "Running tests"). To run them, reinstall `.[legacy]` into a clean venv so pip resolves a compatible numpy/pandas pair, or pin `numpy<2`. |
-| Importing `model_failure_lab.reporting` pulls in pandas/matplotlib | Production and legacy reporting share one package | Import the specific module (`reporting.core`, `reporting.compare`) rather than the package, or install `[legacy]`. |
 | `failure-lab: command not found` | Console script not on PATH | Use `python3 -m model_failure_lab <cmd>` |
 | `UnknownModelAdapterError` | Model string not recognized / SDK extra missing | Install `[anthropic]`/`[openai]`, or use `demo` |
 | Stray `runs/`, `reports/`, `.failure_lab/` in checkout | CLI writes to CWD | Run from a scratch dir, or `make clean` |
@@ -154,7 +129,10 @@ python3 -m pytest tests/unit/test_cli_governance.py -q
 
 ## CI reference
 
-`.github/workflows/ci.yml` (on push + PR): Python 3.11 → `pip install .` → `pip install -e
-'.[dev,legacy]'` → `pytest -q` → `ruff check` → CLI smoke (`demo`, `datasets list`, `run`, `report`,
-`index validate`). The fresh `[dev,legacy]` install is expected to resolve a compatible numpy/pandas
-pair.
+`.github/workflows/production.yml` (on push + PR):
+
+- **production** (Python 3.11 and 3.12): `pip install -e .[dev]` → `ruff check` → `pytest -q` → import smoke.
+- **consumer install**: build and install the wheel, check it ships no heavy ML import, run the README
+  quickstart and `examples/regression_demo/run.sh` offline.
+- **regression gate action**: dogfoods `action.yml` against the demo regression.
+- **frontend**: typecheck, vitest, build.
