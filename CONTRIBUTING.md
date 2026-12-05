@@ -24,9 +24,6 @@ Optional sanity check of the offline workflow:
 failure-lab demo
 ```
 
-The optional `[legacy]` ML tests are not part of the production suite; they auto-skip unless that
-stack is installed. To run them: `python -m pip install -e .[dev,legacy]` then `make test-legacy`.
-
 ## Contribution expectations
 
 - Keep changes focused and reviewable.

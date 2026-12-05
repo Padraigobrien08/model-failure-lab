@@ -9,11 +9,10 @@
 
 | Package | Why it exists |
 |---|---|
-| `PyYAML` | Loads legacy YAML experiment configs (`config/loader.py`, `configs/*.yaml`). The **only** mandatory runtime dependency. |
+| `PyYAML` | Reads and writes the governance files `governance/policy.yml` and `governance/waivers.yml` (`governance/gates.py`). The **only** mandatory runtime dependency. |
 
-> The production CLI's core loop (run/report/compare/harvest/index over JSON) relies on the standard
-> library (`argparse`, `json`, `sqlite3`, `pathlib`, `dataclasses`). PyYAML is only strictly needed by
-> the legacy config path, yet it is the sole hard dependency — see "Observations".
+> Everything else in the core loop (run/report/compare/harvest/index over JSON) is the standard
+> library (`argparse`, `json`, `sqlite3`, `pathlib`, `dataclasses`).
 
 ### Optional extras
 
@@ -22,9 +21,6 @@
 | `anthropic` | `anthropic` | `AnthropicAdapter` for `--model anthropic:*` |
 | `openai` | `openai>=1.0.0` | `OpenAIAdapter` for OpenAI model names |
 | `dev` | `pytest`, `ruff` | Test + lint |
-| `legacy` | `matplotlib`, `pandas`, `pyarrow`, `scikit-learn`, `torch`, `transformers`, `wilds` | DistilBERT/logistic benchmark stack: models, mitigations, perturbations, evaluation, data materialization, figures |
-| `openai` / `anthropic` | (above) | Live model calls |
-| `ui` | `streamlit` | Legacy Streamlit results UI (`results_ui/`) |
 
 ### Build / publish (via `Makefile`, not in `pyproject` deps)
 
@@ -33,26 +29,6 @@
 | `setuptools>=68`, `wheel` | Build backend (`[build-system]`) |
 | `build` | `make build` |
 | `twine` | `make verify-dist`, `make publish` |
-
-## Python — installed versions (audit environment)
-
-| Package | Installed | Notes |
-|---|---|---|
-| `numpy` | **2.2.6** | ⚠️ ABI-incompatible with the installed pandas (see Technical Debt) |
-| `pandas` | **2.1.1** | Built against numpy 1.x ⇒ `numpy.dtype size changed` at import |
-| `pyarrow` | 23.0.1 | |
-| `scikit-learn` | 1.9.0 | |
-| `torch` | 2.8.0 | |
-| `torchvision` | 0.23.0 | Not a declared dependency — present transitively/manually |
-| `transformers` | 4.55.0 | |
-| `sentence-transformers` | 5.6.0 | Not declared in `pyproject.toml` — extra/transitive |
-| `matplotlib` | 3.10.5 | |
-| `wilds` | 2.0.0 | |
-| `pytest` | 8.4.2 | |
-| `ruff` | 0.13.3 | |
-
-> The numpy/pandas pair is the single most consequential dependency problem in the audited
-> environment: it blocks the full test suite. This only affects the optional legacy stack (see `docs/legacy.md`).
 
 ## Frontend — declared (`frontend/package.json`)
 
@@ -87,38 +63,24 @@ flowchart TD
         OAI[openai]
         OLL[ollama runtime]
     end
-    subgraph Legacy[Legacy ML - .legacy extra]
-        TORCH[torch] --> TRF[transformers]
-        PD[pandas] --> NP[numpy]
-        SK[scikit-learn] --> NP
-        PA[pyarrow]
-        MPL[matplotlib]
-        WILDS[wilds]
-    end
     subgraph UI[Frontend]
         REACT[react 19] --> RR[react-router 6]
         VITE[vite 5] --> VITEST[vitest]
     end
     Prod --> Adapters
-    Prod -. shares reporting package .-> Legacy
     Prod -. static artifacts .-> UI
 ```
 
-## Potentially obsolete / questionable packages
+## Removed
 
-| Item | Concern |
-|---|---|
-| `pandas` 2.1.1 + `numpy` 2.2.6 | ABI mismatch; either should be re-pinned. The pair as installed is non-functional for imports. |
-| `torchvision` 0.23.0 | Installed but **not declared** in `pyproject.toml`; no obvious image use found in `src/` (grep shows no torchvision imports in the package — assumption: leftover/transitive). |
-| `sentence-transformers` 5.6.0 | Installed but **not declared**; usage not confirmed in `src/`. |
-| Entire `legacy` extra | By the project's own docs (`docs/legacy.md`) this stack is reference-only; it is the heaviest dependency surface and gates CI. Candidate for extraction into a separate optional package or removal during modernization. |
-| `PyYAML` as the sole hard runtime dep | Only consumed by the legacy config path; the production CLI could plausibly run without it. Worth confirming before relying on it. |
+The `legacy` (torch, transformers, pandas, scikit-learn, pyarrow, matplotlib, wilds) and `ui`
+(streamlit) extras were removed with the CivilComments/DistilBERT benchmark they served. That code
+is archived at the `archive/legacy-ml-stack` tag. This also removed the numpy/pandas ABI mismatch
+that used to block the full test run.
 
 ## Observations
 
 - The production runtime footprint is intentionally tiny (stdlib + PyYAML). This is a strength for the
   supported path.
-- Almost all dependency weight (and all known fragility) is in the `legacy` extra, which also blocks
-  the full test run and the importable `reporting` package.
 - Two npm projects exist conceptually but only `frontend/package.json` is real; the repo root has no
   `package.json`.

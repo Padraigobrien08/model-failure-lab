@@ -1,6 +1,9 @@
 # 2. Production / legacy dependency boundary
 
-- Status: Accepted
+- Status: Superseded (2026-12-05): the legacy stack was removed from the tree rather than kept
+  behind a boundary. It is archived at the `archive/legacy-ml-stack` tag. The guard this record
+  introduced survives as `tests/unit/test_wheel_excludes_legacy.py` and the CI wheel check, which
+  now keep heavy ML imports from coming back.
 - Date: 2026-06-30
 
 ## Context

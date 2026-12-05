@@ -36,7 +36,6 @@ What actually happened (paste output/errors; redact any secrets or prompt conten
 ## Scope
 
 - [ ] This involves the production CLI (`run`/`report`/`compare`/`harvest`).
-- [ ] This involves the optional `[legacy]` ML stack.
 
 ## Anything else
 

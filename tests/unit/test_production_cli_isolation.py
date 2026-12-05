@@ -1,7 +1,8 @@
-"""Regression guard: the production CLI must not pull in the legacy ML stack.
+"""Regression guard: the production CLI must not pull in a heavy ML stack.
 
-The supported run -> report -> compare workflow has no dependency on the optional
-``[legacy]`` extra (torch / pandas / numpy / scikit-learn / matplotlib / ...).
+The run -> report -> compare workflow depends on PyYAML and the standard library only, never
+on torch / pandas / numpy / scikit-learn / matplotlib / ... (the old `[legacy]` extra, removed
+with the code that needed it).
 Importing the production surface in a fresh interpreter must therefore load none
 of those packages. This test fails loudly if a future change reconnects the
 production path to a heavy dependency at import time.
@@ -82,6 +83,6 @@ def test_production_cli_does_not_import_legacy_ml_stack() -> None:
     assert leaked == [], (
         "Production import path pulled in legacy ML dependencies: "
         f"{leaked}. The run -> report -> compare workflow must stay free of the "
-        "[legacy] extra. Move the offending import inside the legacy code path "
-        "or behind a lazy import."
+        "heavy ML stack. Remove the import, or put it behind a lazy import in an optional "
+        "adapter."
     )

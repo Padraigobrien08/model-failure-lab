@@ -149,8 +149,6 @@ This installs the `failure-lab` command (also available as `model-failure-lab`, 
 |---|---|---|---|
 | Anthropic | `python3 -m pip install '.[anthropic]'` | `model-failure-lab[anthropic]` | `--model anthropic:<model>` |
 | OpenAI | `python3 -m pip install '.[openai]'` | `model-failure-lab[openai]` | OpenAI model names |
-| Legacy (research) | `python3 -m pip install '.[legacy]'` | `model-failure-lab[legacy]` | DistilBERT/CivilComments benchmark stack (reference only) |
-| Legacy UI | `python3 -m pip install '.[ui]'` | `model-failure-lab[ui]` | Streamlit results explorer (reference only) |
 
 For development, install the dev extra: `python3 -m pip install -e '.[dev]'` (adds `pytest` + `ruff`).
 
@@ -265,14 +263,12 @@ Beyond the core loop, the CLI can build a derived SQLite index over your artifac
 
 ```bash
 make install-dev      # editable install with dev extras
-make check            # ruff + production test suite
-make test             # production test suite (legacy ML tests auto-skip without the [legacy] extra)
-make test-legacy      # legacy research tests (needs '.[legacy]' installed)
+make check            # ruff + full test suite
+make test             # full test suite
 ```
 
-The production CLI is dependency-isolated from the optional research/ML stack: running
-`run`/`report`/`compare` never imports `torch`, `pandas`, `numpy`, etc. (enforced by
-`tests/unit/test_production_cli_isolation.py`).
+The only hard runtime dependency is PyYAML: running `run`/`report`/`compare` never imports
+`torch`, `pandas`, `numpy`, etc. (enforced by `tests/unit/test_production_cli_isolation.py`).
 
 ## Documentation
 
@@ -288,8 +284,12 @@ The production CLI is dependency-isolated from the optional research/ML stack: r
 ## Project status
 
 Pre-1.0 (`0.17.0`, public beta). Versioning intent: patch = fixes/docs, minor = CLI-compatible additions, breaking
-= CLI or artifact-schema changes. The DistilBERT/CivilComments benchmark stack under `[legacy]` is
-retained for reference and is not part of the supported workflow (`docs/legacy.md`).
+= CLI or artifact-schema changes.
+
+Model Failure Lab started as a robustness study on CivilComments (group DRO, calibration, subgroup
+evaluation). That code is archived at the
+[`archive/legacy-ml-stack`](https://github.com/Padraigobrien08/model-failure-lab/tree/archive/legacy-ml-stack)
+tag.
 
 ## License
 

@@ -6,18 +6,25 @@ import argparse
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 try:
     from scripts._bootstrap import bootstrap_repo_paths
 except ModuleNotFoundError:
     from _bootstrap import bootstrap_repo_paths
 
-bootstrap_repo_paths()
+REPO_ROOT = bootstrap_repo_paths()
 
-from model_failure_lab.runners.contracts import DispatchResult
-from model_failure_lab.utils.paths import repository_root
+
+@dataclass(frozen=True)
+class LaunchResult:
+    """Outcome of launching the dev server: `completed` or `failed`, plus what was run."""
+
+    status: str
+    message: str
+    extras: dict[str, Any] = field(default_factory=dict)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,9 +51,9 @@ def run_command(
     argv: Sequence[str] | None = None,
     *,
     runner: Callable[[list[str], Path, dict[str, str]], int] | None = None,
-) -> DispatchResult:
+) -> LaunchResult:
     args = build_parser().parse_args(list(argv) if argv is not None else None)
-    repo_root = repository_root()
+    repo_root = REPO_ROOT
     frontend_package = repo_root / "frontend" / "package.json"
     if not frontend_package.exists():
         raise FileNotFoundError(f"React frontend package not found: {frontend_package}")
@@ -68,12 +75,9 @@ def run_command(
     launch_runner = runner or _default_runner
     exit_code = launch_runner(command, repo_root, env)
     status = "completed" if exit_code in {0, 130} else "failed"
-    return DispatchResult(
+    return LaunchResult(
         status=status,
         message=f"React UI launched from {frontend_package}",
-        run_dir=repo_root,
-        metadata_path=frontend_package,
-        metrics_path=frontend_package,
         extras={
             "command": command,
             "cwd": str(repo_root),

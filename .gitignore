@@ -16,8 +16,7 @@ build/
 dist/
 node_modules/
 *.egg-info/
-artifacts/*
-!artifacts/.gitkeep
+artifacts/
 /runs/
 /reports/
 /.failure_lab/

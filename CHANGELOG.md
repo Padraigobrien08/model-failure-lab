@@ -7,6 +7,33 @@ aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Publi
 at `0.9.0` (see `docs/decisions/0003-public-versioning-starts-at-v0.9.0.md`); earlier `v1.0`–`v5.3`
 git tags are internal development milestones, not public releases.
 
+## [Unreleased]
+
+The CivilComments/DistilBERT robustness benchmark this project started as is out of the tree.
+It was reference-only and never shipped in the wheel, and it was 15,119 of the package's 38,318
+lines. It is archived at the `archive/legacy-ml-stack` tag.
+
+### Removed
+- **The legacy ML stack:** `models/`, `mitigations/`, `perturbations/`, `evaluation/`, `data/`,
+  `runners/`, `tracking/`, `artifact_index/`, `config/`, `utils/`, `results_ui/`,
+  `reporting/legacy/` and `reporting/markdown.py` (80 modules), with their 17 scripts,
+  `configs/`, 33 test files, `ci.yml`, `make test-legacy` and the `legacy` pytest marker.
+  Nothing in the production package imported them (`tests/unit/test_wheel_excludes_legacy.py`
+  now guards that none comes back).
+- **The `[legacy]` and `[ui]` extras.** Breaking for anyone who installed them
+  (`tests/unit/test_cli.py::test_pyproject_optional_dependencies_expose_explicit_provider_groups`).
+- **The 65 legacy names `model_failure_lab.reporting` re-exported lazily** (79 exports → 14). They are now plain
+  `AttributeError`s, and every remaining export is checked to resolve
+  (`tests/unit/test_reporting_imports.py`).
+
+### Fixed
+- **`scripts/run_react_ui.py` was never tested in CI.** Its tests lived in a file that imported
+  torch at module level and was skipped without the legacy extra. They now run on their own
+  (`tests/unit/test_run_react_ui.py`), and the script no longer imports the legacy `runners` and
+  `utils` packages.
+- **`docs/dependencies.md` said PyYAML served only the legacy config loader.** It is what reads
+  `governance/policy.yml` and `waivers.yml` (`governance/gates.py`), so it stays.
+
 ## [0.17.0] - 2026-09-04
 
 The gate got hard enough to fool that the attack moved out of the comparison entirely: don't
